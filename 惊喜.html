@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>多多的惊喜｜满屏无死角</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* 关键：让 html 和 body 完全贴边 */
+        html, body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+        }
+        body {
+            background: linear-gradient(145deg, #ffe6f0 0%, #ffd9e8 100%);
+            font-family: 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', 'Helvetica Neue', sans-serif;
+        }
+        /* 所有弹窗的父容器（让弹窗可以贴边） */
+        .container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        .message-box {
+            position: fixed;
+            background: rgba(255, 252, 250, 0.96);
+            border-radius: 50px;
+            padding: 8px 18px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1), 0 0 0 1px rgba(255,180,180,0.3);
+            cursor: pointer;
+            animation: softPop 0.2s ease-out;
+            z-index: 1000;
+            white-space: nowrap;
+            font-weight: 500;
+            pointer-events: auto;
+            font-size: 14px;
+        }
+        @keyframes softPop {
+            0% {
+                transform: scale(0.2) rotate(-3deg);
+                opacity: 0;
+            }
+            80% {
+                transform: scale(1.02);
+            }
+            100% {
+                transform: scale(1) rotate(0deg);
+                opacity: 1;
+            }
+        }
+        .message-text {
+            color: #9b6b7c;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .message-text span {
+            font-size: 16px;
+        }
+        .counter-panel {
+            position: fixed;
+            bottom: 15px;
+            right: 15px;
+            background: rgba(255,200,210,0.9);
+            backdrop-filter: blur(12px);
+            color: #9b5e6e;
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 13px;
+            font-weight: bold;
+            z-index: 2000;
+            pointer-events: none;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .clear-btn {
+            position: fixed;
+            bottom: 15px;
+            left: 15px;
+            background: rgba(255,180,190,0.9);
+            border: none;
+            padding: 6px 14px;
+            border-radius: 40px;
+            color: #9b5e6e;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            z-index: 2000;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            transition: all 0.2s ease;
+            font-family: inherit;
+        }
+        .clear-btn:active {
+            transform: scale(0.96);
+        }
+        .fullscreen-btn {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background: rgba(255,180,190,0.85);
+            border: none;
+            padding: 6px 12px;
+            border-radius: 30px;
+            color: #9b5e6e;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            z-index: 3000;
+            font-family: inherit;
+            backdrop-filter: blur(4px);
+        }
+        .fullscreen-btn:active {
+            transform: scale(0.96);
+        }
+        .tip {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            background: rgba(255,200,210,0.85);
+            backdrop-filter: blur(4px);
+            color: #9b6b7c;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 10px;
+            z-index: 3000;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+<div class="tip">🌸 点弹窗消失 | 点全屏满屏</div>
+<button class="fullscreen-btn" id="fullscreenBtn">📱 全屏</button>
+<button class="clear-btn" id="clearBtn">✨ 清空 ✨</button>
+<div class="counter-panel" id="counter">💗 已有 0 个弹窗</div>
+
+<script>
+// ===== 多多の手机无死角全屏版 =====
+// 弹窗位置：从屏幕最左到最右（不留白边）
+
+const messages = [
+    "你值得被世界温柔对待 🌸", "今天过得开心嘛 💕", "要记得好好吃饭哦 🍚", "你的存在本身就是礼物 🎁",
+    "慢慢来，会好的 🍃", "你比想象中更勇敢 🦋", "今天也要开心呀 😊", "辛苦了，抱抱你 🫂",
+    "你是独一无二的 💎", "别怕，我在 🤝", "你的笑容很治愈 🌻", "今天有好事发生 🍀",
+    "你被爱着，你知道吗 💌", "累了就歇一歇 🛋️", "抬头看看天，很美 🌤️", "你很重要，真的 💖",
+    "明天会更好 🌈", "你是光本身 ✨", "烦恼会过去的 ☁️", "你值得所有美好 🎀",
+    "你的努力我都看见 👀", "今天也要对自己好一点 💆", "相信你自己 💪", "一切都刚刚好 🎯",
+    "你永远不是一个人 👭", "今天也很可爱哦 🐣", "晚安，好梦 🌙", "你比星星还亮 🌟",
+    "今天辛苦了 🌙", "记得微笑 😄", "你是被爱包围的 💫", "开心一点，世界爱你 ❤️",
+    "你是我见过最温暖的人 🔥", "今天也要元气满满 ⚡", "你的声音很好听 🎵", "你值得被珍惜 💐",
+    "想给你一个拥抱 🤗", "今天也有小确幸 🍬", "你很好，真的很好 🌼", "你笑起来真好看 😊",
+    "今天天气很好，你也是 ☀️", "你是春天本身 🌸", "你的存在让世界更美 🌍",
+    "累了就哭一下，没关系 💧", "你做的已经很好了 🏆", "今天也要放肆开心 🎉", "你是小太阳呀 ☀️",
+    "别担心，好事正在发生 🎋", "你值得被温柔以待 🕊️", "今天有什么开心的事吗 🎈", 
+    "你比昨天更棒了 🌱", "你的心里住着光 ✨", "世界很大，你值得被看见 👀",
+    "你并不孤单，我在 🫂", "今天也要喜欢自己 💕", "你是温柔的本身 🌸", "不开心就来找我聊 💬",
+    "你的感受很重要 🧸", "你配得上所有美好 🎀", "今天也很特别，因为你 🌟", 
+    "你值得被爱，不需要理由 💖", "慢慢来，我陪你 🌼", "你已经在发光了 ✨"
+];
+
+let activeMessages = 0;
+let intervalId = null;
+
+const counterSpan = document.getElementById('counter');
+const clearBtn = document.getElementById('clearBtn');
+const fullscreenBtn = document.getElementById('fullscreenBtn');
+
+function updateCounter() {
+    counterSpan.innerHTML = `💗 已有 ${activeMessages} 个弹窗`;
+}
+
+// 关键修复：让弹窗能出现在屏幕最边缘
+function randomPosition() {
+    // 获取屏幕实际宽度
+    const screenWidth = window.innerWidth;
+    const screenHeight = window.innerHeight;
+    
+    // 弹窗宽度约 120px（估算），留 10px 边距就能贴边
+    const minLeft = 5;
+    const maxLeft = screenWidth - 130;
+    const minTop = 50;
+    const maxTop = screenHeight - 80;
+    
+    return {
+        left: Math.max(minLeft, Math.random() * maxLeft),
+        top: Math.max(minTop, Math.random() * maxTop)
+    };
+}
+
+function randomPastelColor() {
+    const colors = ['#ffc0cb', '#ffb7b2', '#fbc4ab', '#f9d9e0', '#ffe2b5', '#ffccf9'];
+    return colors[Math.floor(Math.random() * colors.length)];
+}
+
+function createMessage() {
+    const msg = messages[Math.floor(Math.random() * messages.length)];
+    const { left, top } = randomPosition();
+    
+    const div = document.createElement('div');
+    div.className = 'message-box';
+    div.style.left = left + 'px';
+    div.style.top = top + 'px';
+    div.style.border = `1px solid ${randomPastelColor()}`;
+    
+    const softEmojis = ['🌸','✨','💕','☁️','⭐','🌼','🍀','🫂','💖','🎀','🌻'];
+    const emoji = softEmojis[Math.floor(Math.random() * softEmojis.length)];
+    div.innerHTML = `<div class="message-text"><span>${emoji}</span> ${msg}</div>`;
+    
+    div.onclick = function() {
+        if (div.parentNode) {
+            div.remove();
+            activeMessages--;
+            updateCounter();
+        }
+    };
+    
+    document.body.appendChild(div);
+    activeMessages++;
+    updateCounter();
+}
+
+function clearAllMessages() {
+    const allMessages = document.querySelectorAll('.message-box');
+    allMessages.forEach(msg => msg.remove());
+    activeMessages = 0;
+    updateCounter();
+}
+
+function goFullscreen() {
+    const elem = document.documentElement;
+    if (elem.requestFullscreen) {
+        elem.requestFullscreen();
+    } else if (elem.webkitRequestFullscreen) {
+        elem.webkitRequestFullscreen();
+    } else if (elem.msRequestFullscreen) {
+        elem.msRequestFullscreen();
+    }
+}
+
+fullscreenBtn.onclick = goFullscreen;
+clearBtn.onclick = clearAllMessages;
+
+function startStacking() {
+    if (intervalId) clearInterval(intervalId);
+    intervalId = setInterval(() => {
+        createMessage();
+    }, 350);
+}
+
+startStacking();
+
+// 屏幕旋转时重新计算位置（不用重建，新弹窗会自动适应）
+window.addEventListener('resize', () => {
+    // 什么都不用做，新弹窗会用新的屏幕尺寸
+});
+
+console.log('✨ 多多手机无死角版｜弹窗可以贴边 ✨');
+</script>
+</body>
+</html>
